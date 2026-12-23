@@ -1,0 +1,697 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: 'Sora', 'Cairo', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Manrope', 'Cairo', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Cairo', ui-monospace, SFMono-Regular, monospace;
+}
+
+@theme inline {
+  --color-renzu-accent: var(--renzu-red);
+  --color-renzu-accent-bright: var(--renzu-red-bright);
+  --color-renzu-accent-hover: var(--renzu-red-hover);
+  --color-renzu-accent-dark: var(--renzu-red-dark);
+  --color-renzu-bg: var(--renzu-bg);
+  --color-renzu-surface: var(--renzu-surface);
+  --color-renzu-elevated: var(--renzu-elevated);
+  --color-renzu-text: var(--renzu-text);
+}
+
+:root {
+  --renzu-red: #FF2020;
+  --renzu-red-bright: #FF3B3B;
+  --renzu-red-hover: #E01919;
+  --renzu-red-dark: #8B0000;
+  --renzu-red-rgb: 255, 32, 32;
+  --renzu-secondary-rgb: 139, 0, 0;
+  --renzu-bg: #050505;
+  --renzu-bg-rgb: 5, 5, 5;
+  --renzu-surface: #0B0B0D;
+  --renzu-elevated: #111114;
+  --renzu-text: #FFFFFF;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--renzu-bg);
+    color: var(--renzu-text);
+    font-family: var(--font-sans);
+    overflow-x: clip;
+    -webkit-tap-highlight-color: rgba(var(--renzu-red-rgb), 0.22);
+    text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--renzu-bg);
+    color: var(--renzu-text);
+    overflow-x: clip;
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  button, a, input, textarea, select {
+    outline-color: var(--renzu-red);
+  }
+
+  /* High-visibility focus halo for keyboard, gamepad & Smart TV D-pad navigation */
+  button:focus-visible,
+  a:focus-visible,
+  [role='button']:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible {
+    outline: none;
+    box-shadow:
+      0 0 0 2px var(--renzu-bg),
+      0 0 0 4px var(--renzu-red),
+      0 0 22px rgba(var(--renzu-red-rgb), 0.55);
+  }
+}
+
+/* Keep Arabic cursive glyphs smoothly joined while keeping identical LTR layout and brand tracking */
+html[lang='ar'] :not(.font-mono):not([data-preserve-tracking='true']) {
+  letter-spacing: normal !important;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ============================================================================
+   RENZU PRECISION MOTION KEYFRAMES (Compositor-only: transform / opacity)
+   ============================================================================ */
+
+@keyframes renzu-horizon-sweep {
+  0% {
+    transform: translateX(-120%);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(340%);
+    opacity: 0;
+  }
+}
+
+@keyframes renzu-sweep-beam {
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(350%);
+  }
+}
+
+@keyframes renzu-float-slow {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -7px, 0);
+  }
+}
+
+@keyframes renzu-sonar-ripple {
+  0% {
+    transform: scale(0.76);
+    opacity: 0.58;
+  }
+  70% {
+    opacity: 0.14;
+  }
+  100% {
+    transform: scale(1.62);
+    opacity: 0;
+  }
+}
+
+@keyframes renzu-radar-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes renzu-grid-drift {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(64px, 64px, 0);
+  }
+}
+
+@keyframes renzu-hero-kenburns {
+  0%, 100% {
+    transform: scale(1.01) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: scale(1.06) translate3d(-0.6%, -0.4%, 0);
+  }
+}
+
+@keyframes renzu-sheen-slide {
+  0% {
+    transform: translateX(-140%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(260%) skewX(-18deg);
+  }
+}
+
+@keyframes renzu-tick-flash {
+  0% {
+    opacity: 0.95;
+    transform: scaleX(1);
+  }
+  100% {
+    opacity: 0.25;
+    transform: scaleX(0.42);
+  }
+}
+
+@keyframes renzu-aurora-drift {
+  0%, 100% {
+    transform: translate3d(-50%, -56%, 0) scale(0.96);
+    opacity: 0.72;
+  }
+  50% {
+    transform: translate3d(-50%, -52%, 0) scale(1.06);
+    opacity: 1;
+  }
+}
+
+.renzu-animate-float {
+  animation: renzu-float-slow 4.8s ease-in-out infinite;
+  will-change: transform;
+}
+
+.renzu-animate-kenburns {
+  animation: renzu-hero-kenburns 22s ease-in-out infinite;
+  will-change: transform;
+}
+
+.renzu-animate-grid {
+  animation: renzu-grid-drift 18s linear infinite;
+  will-change: transform;
+}
+
+.renzu-animate-sonar {
+  animation: renzu-sonar-ripple 3.6s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  will-change: transform, opacity;
+}
+
+.renzu-animate-sonar-delayed {
+  animation: renzu-sonar-ripple 3.6s cubic-bezier(0.16, 1, 0.3, 1) 1.8s infinite;
+  will-change: transform, opacity;
+}
+
+.renzu-animate-radar {
+  animation: renzu-radar-spin 6.5s linear infinite;
+  will-change: transform;
+}
+
+.renzu-animate-horizon {
+  animation: renzu-horizon-sweep 4.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  will-change: transform, opacity;
+}
+
+.renzu-animate-sweep {
+  animation: renzu-sweep-beam 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  will-change: transform;
+}
+
+.renzu-animate-sweep-secondary {
+  animation: renzu-sweep-beam 2.2s cubic-bezier(0.4, 0, 0.2, 1) 0.95s infinite;
+  will-change: transform;
+}
+
+/* Tactile glossy light sheen on hover for primary CTAs & cards */
+.renzu-sheen {
+  position: relative;
+  overflow: hidden;
+}
+
+.renzu-sheen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 48%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.22) 50%,
+    transparent 100%
+  );
+  transform: translateX(-160%) skewX(-18deg);
+  pointer-events: none;
+}
+
+.renzu-sheen:hover::after {
+  animation: renzu-sheen-slide 720ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Interactive card elevation & top accent rim */
+.renzu-card-interactive {
+  position: relative;
+  transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 240ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 260ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.renzu-card-interactive:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 22px 48px -24px rgba(var(--renzu-red-rgb), 0.32);
+}
+
+/* ============================================================================
+   LOOPED PRO STAGE ANIMATIONS (Launch & Maintenance Continuous Choreography)
+   ============================================================================ */
+
+@keyframes renzu-beam-drift-a {
+  0%, 100% {
+    transform: translate3d(-14%, -8%, 0) rotate(-18deg) scaleY(0.95);
+    opacity: 0.34;
+  }
+  50% {
+    transform: translate3d(14%, 6%, 0) rotate(-12deg) scaleY(1.08);
+    opacity: 0.62;
+  }
+}
+
+@keyframes renzu-beam-drift-b {
+  0%, 100% {
+    transform: translate3d(14%, 8%, 0) rotate(18deg) scaleY(1.05);
+    opacity: 0.28;
+  }
+  50% {
+    transform: translate3d(-12%, -6%, 0) rotate(12deg) scaleY(0.94);
+    opacity: 0.54;
+  }
+}
+
+@keyframes renzu-scanline-vertical {
+  0% {
+    transform: translate3d(0, -10vh, 0);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.65;
+  }
+  88% {
+    opacity: 0.65;
+  }
+  100% {
+    transform: translate3d(0, 110vh, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes renzu-logo-breathe {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: drop-shadow(0 0 22px rgba(var(--renzu-red-rgb), 0.32));
+  }
+  50% {
+    transform: translate3d(0, -7px, 0) scale(1.045);
+    filter: drop-shadow(0 0 36px rgba(var(--renzu-red-rgb), 0.62));
+  }
+}
+
+@keyframes renzu-sheen-loop {
+  0%, 62% {
+    transform: translateX(-160%) skewX(-18deg);
+    opacity: 0;
+  }
+  68% {
+    opacity: 1;
+  }
+  94% {
+    transform: translateX(280%) skewX(-18deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(280%) skewX(-18deg);
+    opacity: 0;
+  }
+}
+
+@keyframes renzu-tile-shimmer {
+  0%, 58% {
+    transform: translateX(-165%) skewX(-20deg);
+    opacity: 0;
+  }
+  66% {
+    opacity: 0.85;
+  }
+  92% {
+    transform: translateX(280%) skewX(-20deg);
+    opacity: 0.85;
+  }
+  100% {
+    transform: translateX(280%) skewX(-20deg);
+    opacity: 0;
+  }
+}
+
+@keyframes renzu-text-shimmer {
+  0% {
+    background-position: 200% 50%;
+  }
+  100% {
+    background-position: -200% 50%;
+  }
+}
+
+@keyframes renzu-wave-bar {
+  0%, 100% {
+    transform: scaleY(0.28);
+    opacity: 0.35;
+  }
+  50% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+@keyframes renzu-bracket-breathe {
+  0%, 100% {
+    opacity: 0.24;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.58;
+    transform: scale(1.04);
+  }
+}
+
+@keyframes renzu-divider-sweep {
+  0% {
+    transform: translateX(-120%);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.95;
+  }
+  80% {
+    opacity: 0.95;
+  }
+  100% {
+    transform: translateX(360%);
+    opacity: 0;
+  }
+}
+
+.renzu-beam-a {
+  animation: renzu-beam-drift-a 12s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.renzu-beam-b {
+  animation: renzu-beam-drift-b 15s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.renzu-scanline {
+  animation: renzu-scanline-vertical 7.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  will-change: transform, opacity;
+}
+
+.renzu-logo-breathe {
+  animation: renzu-logo-breathe 4.4s ease-in-out infinite;
+  will-change: transform, filter;
+}
+
+.renzu-sheen-loop {
+  position: relative;
+  overflow: hidden;
+}
+
+.renzu-sheen-loop::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 46%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.26) 50%,
+    transparent 100%
+  );
+  animation: renzu-sheen-loop 4.2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  pointer-events: none;
+}
+
+.renzu-tile-shimmer-bar {
+  position: absolute;
+  inset: 0;
+  width: 52%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.08) 45%,
+    rgba(var(--renzu-red-rgb), 0.14) 55%,
+    transparent 100%
+  );
+  animation: renzu-tile-shimmer 4.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  pointer-events: none;
+}
+
+.renzu-headline-shimmer {
+  background-image: linear-gradient(
+    110deg,
+    var(--renzu-text) 0%,
+    var(--renzu-text) 40%,
+    rgba(var(--renzu-red-rgb), 0.92) 48%,
+    #ffffff 52%,
+    var(--renzu-text) 60%,
+    var(--renzu-text) 100%
+  );
+  background-size: 240% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: renzu-text-shimmer 7.5s linear infinite;
+}
+
+.renzu-wave-bar {
+  animation: renzu-wave-bar 1.8s ease-in-out infinite;
+  transform-origin: center bottom;
+  will-change: transform, opacity;
+}
+
+.renzu-bracket-breathe {
+  animation: renzu-bracket-breathe 4.6s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.renzu-divider-sweep {
+  animation: renzu-divider-sweep 3.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  will-change: transform, opacity;
+}
+
+/* ============================================================================
+   PLATFORM-WIDE ANIMATED BUTTONS & INTERACTIVE CTAs
+   ============================================================================ */
+
+@keyframes renzu-btn-glow-breathe {
+  0%, 100% {
+    box-shadow: 0 4px 18px -6px rgba(var(--renzu-red-rgb), 0.45);
+  }
+  50% {
+    box-shadow: 0 8px 28px -4px rgba(var(--renzu-red-rgb), 0.72);
+  }
+}
+
+@layer components {
+  button:not(:disabled),
+  a[class*='rounded-lg'][class*='px-'],
+  a[class*='rounded-xl'][class*='px-'],
+  label[class*='cursor-pointer'][class*='rounded-lg'] {
+    transition:
+      translate 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      scale 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1),
+      background-color 200ms ease,
+      border-color 200ms ease,
+      color 180ms ease,
+      filter 200ms ease;
+  }
+
+  button:not(:disabled):active,
+  a[class*='rounded-lg'][class*='px-']:active,
+  a[class*='rounded-xl'][class*='px-']:active,
+  label[class*='cursor-pointer'][class*='rounded-lg']:active {
+    scale: 0.965;
+  }
+
+  /* Glossy diagonal sheen & crimson aura on all primary RENZU CTA buttons */
+  button[class*='bg-[#FF2020]']:not(:disabled):not([class*='absolute']):not([class*='fixed']),
+  button[class*='bg-renzu-accent']:not(:disabled):not([class*='absolute']):not([class*='fixed']),
+  a[class*='bg-[#FF2020]']:not([class*='absolute']):not([class*='fixed']),
+  a[class*='bg-renzu-accent']:not([class*='absolute']):not([class*='fixed']),
+  label[class*='bg-[#FF2020]']:not([class*='absolute']):not([class*='fixed']) {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    animation: renzu-btn-glow-breathe 3.8s ease-in-out infinite;
+  }
+
+  button[class*='bg-[#FF2020]']:not(:disabled):not([class*='absolute']):not([class*='fixed'])::after,
+  button[class*='bg-renzu-accent']:not(:disabled):not([class*='absolute']):not([class*='fixed'])::after,
+  a[class*='bg-[#FF2020]']:not([class*='absolute']):not([class*='fixed'])::after,
+  a[class*='bg-renzu-accent']:not([class*='absolute']):not([class*='fixed'])::after,
+  label[class*='bg-[#FF2020]']:not([class*='absolute']):not([class*='fixed'])::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    width: 52%;
+    background: linear-gradient(
+      105deg,
+      transparent 0%,
+      rgba(255, 255, 255, 0.28) 50%,
+      transparent 100%
+    );
+    transform: translateX(-165%) skewX(-20deg);
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    button:not(:disabled):not([class*='absolute']):not([class*='fixed']):hover,
+    a[class*='rounded-lg'][class*='px-']:not([class*='absolute']):not([class*='fixed']):hover,
+    a[class*='rounded-xl'][class*='px-']:not([class*='absolute']):not([class*='fixed']):hover,
+    label[class*='cursor-pointer'][class*='rounded-lg']:not([class*='absolute']):not([class*='fixed']):hover {
+      translate: 0 -2px;
+    }
+
+    button[class*='bg-[#FF2020]']:not(:disabled):not([class*='absolute']):not([class*='fixed']):hover,
+    button[class*='bg-renzu-accent']:not(:disabled):not([class*='absolute']):not([class*='fixed']):hover,
+    a[class*='bg-[#FF2020]']:not([class*='absolute']):not([class*='fixed']):hover,
+    a[class*='bg-renzu-accent']:not([class*='absolute']):not([class*='fixed']):hover,
+    label[class*='bg-[#FF2020]']:not([class*='absolute']):not([class*='fixed']):hover {
+      translate: 0 -2.5px;
+      scale: 1.015;
+      box-shadow:
+        0 12px 30px -8px rgba(var(--renzu-red-rgb), 0.72),
+        0 0 0 1px rgba(255, 255, 255, 0.16) inset;
+      filter: brightness(1.06);
+    }
+
+    button[class*='bg-[#FF2020]']:not(:disabled):not([class*='absolute']):not([class*='fixed']):hover::after,
+    button[class*='bg-renzu-accent']:not(:disabled):not([class*='absolute']):not([class*='fixed']):hover::after,
+    a[class*='bg-[#FF2020]']:not([class*='absolute']):not([class*='fixed']):hover::after,
+    a[class*='bg-renzu-accent']:not([class*='absolute']):not([class*='fixed']):hover::after,
+    label[class*='bg-[#FF2020]']:not([class*='absolute']):not([class*='fixed']):hover::after {
+      animation: renzu-sheen-slide 680ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    button[class*='border']:not([class*='bg-[#FF2020]']):not([class*='bg-renzu-accent']):not(:disabled):hover,
+    a[class*='border'][class*='rounded-lg']:not([class*='bg-[#FF2020]']):not([class*='bg-renzu-accent']):hover {
+      box-shadow: 0 8px 24px -12px rgba(var(--renzu-red-rgb), 0.36);
+    }
+
+    /* Subtle icon micro-motion inside interactive buttons */
+    button:not(:disabled):hover svg,
+    a[class*='rounded-lg']:hover svg {
+      transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+  }
+}
+
+/* ============================================================================
+   MULTI-DEVICE RESPONSIVENESS: PHONES (320px) -> TABLETS -> DESKTOP -> SMART TVs (4K)
+   ============================================================================ */
+
+/* Touch devices (phones & tablets): comfortable tap ergonomics, no sticky hover */
+@media (hover: none) and (pointer: coarse) {
+  button,
+  a[class*='rounded-lg'],
+  select {
+    touch-action: manipulation;
+  }
+
+  .renzu-card-interactive:active {
+    transform: scale(0.985);
+  }
+}
+
+/* Compact phones (<= 400px) */
+@media (max-width: 400px) {
+  html {
+    font-size: 14.5px;
+  }
+}
+
+/* Large Desktops & 1080p Smart TVs (1920px+) */
+@media (min-width: 1920px) {
+  html {
+    font-size: 17.5px;
+  }
+
+  .max-w-7xl {
+    max-width: 90rem;
+  }
+}
+
+/* 2K / 4K Smart TVs & Ultrawide Displays (2560px+) */
+@media (min-width: 2560px) {
+  html {
+    font-size: 20px;
+  }
+
+  .max-w-7xl {
+    max-width: 104rem;
+  }
+
+  /* Extra TV overscan safety margin */
+  body {
+    padding-left: max(env(safe-area-inset-left, 0px), 1.5vw);
+    padding-right: max(env(safe-area-inset-right, 0px), 1.5vw);
+  }
+}
+
+/* Subtle dark scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #050505;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #242428;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #3a3a42;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

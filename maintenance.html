@@ -1,0 +1,1440 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="UTF-8" />
+    <script>
+      (function () {
+        try {
+          var patchFetch = function (target) {
+            if (!target) return;
+            var desc = Object.getOwnPropertyDescriptor(target, 'fetch');
+            if (desc && typeof desc.get === 'function' && !desc.set && desc.configurable) {
+              Object.defineProperty(target, 'fetch', {
+                get: desc.get,
+                set: function () {},
+                configurable: true,
+                enumerable: desc.enumerable !== false,
+              });
+            }
+          };
+          patchFetch(window);
+          patchFetch(Object.getPrototypeOf(window));
+          if (typeof Window !== 'undefined' && Window.prototype) patchFetch(Window.prototype);
+          var isExt = function (s) {
+            return typeof s === 'string' && (s.indexOf('chrome-extension://') !== -1 || s.indexOf('moz-extension://') !== -1 || s.indexOf('safari-extension://') !== -1);
+          };
+          window.addEventListener('error', function (e) {
+            if (isExt(e && e.filename) || isExt(e && e.error && e.error.stack) || String((e && e.message) || '').indexOf('Cannot set property fetch of #<Window>') !== -1) {
+              e.preventDefault();
+              e.stopImmediatePropagation();
+            }
+          }, true);
+          window.addEventListener('unhandledrejection', function (e) {
+            var r = e && e.reason;
+            if (isExt(r && r.stack) || String((r && r.message) || r || '').indexOf('Cannot set property fetch of #<Window>') !== -1) {
+              e.preventDefault();
+              e.stopImmediatePropagation();
+            }
+          }, true);
+        } catch (_) {}
+      })();
+    </script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>RENZU — Platform Update in Progress</title>
+    <meta
+      name="description"
+      content="RENZU is currently undergoing a scheduled platform update. We will be back online shortly."
+    />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#050505" />
+    <link rel="icon" type="image/png" href="/src/assets/images/renzu-logo-mark.png" />
+    <link rel="shortcut icon" type="image/png" href="/src/assets/images/renzu-logo-mark.png" />
+    <link rel="apple-touch-icon" href="/src/assets/images/renzu-logo-mark.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Manrope:wght@400;500;600&family=Sora:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #050505;
+        --surface: #0b0b0c;
+        --border: rgba(255, 255, 255, 0.08);
+        --border-strong: rgba(255, 255, 255, 0.16);
+        --text: #f5f5f7;
+        --text-muted: #9898a2;
+        --text-dim: #666670;
+        --accent: #ff2020;
+        --accent-bright: #ff3b3b;
+        --accent-rgb: 255, 32, 32;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        min-height: 100%;
+        background-color: var(--bg);
+        color: var(--text);
+        font-family: 'Manrope', 'Cairo', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+      }
+
+      html[lang='ar'] :not(.pre-welcome):not(.pre-welcome *):not(.pre-pct) {
+        letter-spacing: normal !important;
+      }
+
+      body {
+        position: relative;
+        min-height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        overflow-x: hidden;
+      }
+
+      /* Animated Top Horizon Beam */
+      .top-beam {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 2px;
+        z-index: 20;
+        overflow: hidden;
+        pointer-events: none;
+        background: linear-gradient(
+          90deg,
+          transparent 0%,
+          rgba(var(--accent-rgb), 0.35) 50%,
+          transparent 100%
+        );
+      }
+
+      .top-beam-pulse {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 34%;
+        background: linear-gradient(90deg, transparent, var(--accent-bright), transparent);
+        animation: horizon-sweep 4.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+        will-change: transform, opacity;
+      }
+
+      /* Drifting Masked Architectural Grid */
+      .backdrop-grid-mask {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        overflow: hidden;
+        -webkit-mask-image: radial-gradient(circle at 50% 42%, #000 18%, transparent 74%);
+        mask-image: radial-gradient(circle at 50% 42%, #000 18%, transparent 74%);
+      }
+
+      .backdrop-grid {
+        position: absolute;
+        inset: -64px;
+        background-image:
+          linear-gradient(to right, rgba(255, 255, 255, 0.036) 1px, transparent 1px),
+          linear-gradient(to bottom, rgba(255, 255, 255, 0.036) 1px, transparent 1px);
+        background-size: 64px 64px;
+        animation: grid-drift 18s linear infinite;
+        will-change: transform;
+      }
+
+      #particle-canvas {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 0;
+        opacity: 0.8;
+      }
+
+      .pointer-spotlight {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 480px;
+        height: 480px;
+        border-radius: 50%;
+        pointer-events: none;
+        z-index: 0;
+        transform: translate3d(calc(50vw - 240px), calc(42vh - 240px), 0);
+        background: radial-gradient(
+          circle,
+          rgba(var(--accent-rgb), 0.12) 0%,
+          rgba(var(--accent-rgb), 0.03) 42%,
+          transparent 72%
+        );
+        will-change: transform;
+      }
+
+      .backdrop-glow {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        width: min(720px, 94vw);
+        height: min(720px, 94vw);
+        transform: translate(-50%, -58%);
+        pointer-events: none;
+        background: radial-gradient(
+          circle,
+          rgba(var(--accent-rgb), 0.16) 0%,
+          rgba(var(--accent-rgb), 0.04) 38%,
+          transparent 70%
+        );
+        animation: glow-breathe 6.2s ease-in-out infinite;
+      }
+
+      .horizon-glow {
+        position: fixed;
+        bottom: 0;
+        left: 50%;
+        width: min(860px, 108vw);
+        height: 320px;
+        border-radius: 50%;
+        filter: blur(90px);
+        pointer-events: none;
+        background: radial-gradient(
+          ellipse at center,
+          rgba(var(--accent-rgb), 0.14) 0%,
+          transparent 70%
+        );
+        animation: horizon-sway 11s ease-in-out infinite;
+      }
+
+      /* Volumetric Sweeping Ambient Light Beams */
+      .vol-beam-a,
+      .vol-beam-b {
+        position: fixed;
+        pointer-events: none;
+        z-index: 0;
+        will-change: transform, opacity;
+      }
+
+      .vol-beam-a {
+        top: -20%;
+        left: 50%;
+        width: 56vw;
+        height: 150vh;
+        background: linear-gradient(
+          90deg,
+          transparent 0%,
+          rgba(var(--accent-rgb), 0.11) 48%,
+          rgba(255, 255, 255, 0.045) 52%,
+          transparent 100%
+        );
+        filter: blur(56px);
+        animation: beam-drift-a 16s ease-in-out infinite;
+      }
+
+      .vol-beam-b {
+        top: -20%;
+        left: 50%;
+        width: 46vw;
+        height: 150vh;
+        background: linear-gradient(
+          90deg,
+          transparent 0%,
+          rgba(255, 255, 255, 0.05) 45%,
+          rgba(var(--accent-rgb), 0.085) 55%,
+          transparent 100%
+        );
+        filter: blur(64px);
+        animation: beam-drift-b 20s ease-in-out infinite;
+      }
+
+      /* Continuous Vertical Ambient Scanline */
+      .stage-scanline {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 1px;
+        z-index: 1;
+        pointer-events: none;
+        background: linear-gradient(
+          90deg,
+          transparent 0%,
+          rgba(var(--accent-rgb), 0.4) 50%,
+          transparent 100%
+        );
+        box-shadow: 0 0 18px rgba(var(--accent-rgb), 0.52);
+        animation: scanline-vertical 10s linear infinite;
+        will-change: transform, opacity;
+      }
+
+      /* Breathing Minimalist Viewport Corner Brackets */
+      .corner-brackets {
+        position: fixed;
+        inset: 16px;
+        pointer-events: none;
+        z-index: 1;
+      }
+
+      .corner-brackets span {
+        position: absolute;
+        width: 24px;
+        height: 24px;
+        border-color: rgba(255, 255, 255, 0.24);
+        animation: bracket-breathe 5.2s ease-in-out infinite;
+        will-change: transform, opacity;
+      }
+
+      .cb-tl { top: 0; left: 0; border-top: 1px solid; border-left: 1px solid; animation-delay: 0s; }
+      .cb-tr { top: 0; right: 0; border-top: 1px solid; border-right: 1px solid; animation-delay: 1.3s; }
+      .cb-bl { bottom: 0; left: 0; border-bottom: 1px solid; border-left: 1px solid; animation-delay: 2.6s; }
+      .cb-br { bottom: 0; right: 0; border-bottom: 1px solid; border-right: 1px solid; animation-delay: 3.9s; }
+
+      .top-bar {
+        position: relative;
+        z-index: 2;
+        width: 100%;
+        max-width: 960px;
+        margin: 0 auto;
+        padding: 22px 24px 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        animation: fade-down 450ms cubic-bezier(0.16, 1, 0.3, 1) both;
+      }
+
+      .brand-word {
+        font-family: 'Sora', sans-serif;
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.22em;
+        color: #71717a;
+        white-space: nowrap;
+      }
+
+      .lang-switcher {
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+        padding: 2px;
+        border-radius: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: rgba(11, 11, 13, 0.9);
+        direction: ltr;
+      }
+
+      .lang-btn {
+        appearance: none;
+        border: 0;
+        background: transparent;
+        color: #9898a2;
+        font-family: 'Sora', 'Cairo', sans-serif;
+        font-size: 11px;
+        font-weight: 600;
+        padding: 5px 10px;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: background-color 150ms ease, color 150ms ease;
+        white-space: nowrap;
+      }
+
+      .lang-btn:hover {
+        color: #ffffff;
+      }
+
+      .lang-btn[aria-pressed='true'] {
+        background: var(--accent);
+        color: #ffffff;
+      }
+
+      main {
+        position: relative;
+        z-index: 1;
+        flex: 1 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 28px 24px 36px;
+      }
+
+      .stage {
+        width: 100%;
+        max-width: 580px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+      }
+
+      .emblem-orbit {
+        position: relative;
+        width: 172px;
+        height: 172px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 36px;
+        animation: pop-in 680ms cubic-bezier(0.16, 1, 0.3, 1) both;
+      }
+
+      .sonar-ring {
+        position: absolute;
+        inset: 16px;
+        border-radius: 50%;
+        border: 1px solid rgba(var(--accent-rgb), 0.36);
+        pointer-events: none;
+        animation: sonar-ripple 3.6s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+      }
+
+      .sonar-ring.secondary {
+        border-color: rgba(255, 255, 255, 0.16);
+        animation-delay: 1.8s;
+      }
+
+      .radar-sweep {
+        position: absolute;
+        inset: 18px;
+        border-radius: 50%;
+        opacity: 0.55;
+        pointer-events: none;
+        background: conic-gradient(
+          from 0deg,
+          rgba(var(--accent-rgb), 0.24) 0deg,
+          rgba(var(--accent-rgb), 0.04) 55deg,
+          transparent 90deg,
+          transparent 360deg
+        );
+        -webkit-mask-image: radial-gradient(circle, transparent 40%, #000 42%, #000 98%, transparent 100%);
+        mask-image: radial-gradient(circle, transparent 40%, #000 42%, #000 98%, transparent 100%);
+        animation: spin-cw 6.5s linear infinite;
+      }
+
+      .emblem-halo {
+        position: absolute;
+        inset: 34px;
+        border-radius: 50%;
+        background: rgba(var(--accent-rgb), 0.22);
+        filter: blur(24px);
+        pointer-events: none;
+        animation: halo-pulse 4.5s ease-in-out infinite;
+      }
+
+      .orbit-svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+      }
+
+      .orbit-outer {
+        transform-origin: 86px 86px;
+        animation: spin-cw 16s linear infinite;
+      }
+
+      .orbit-mid {
+        transform-origin: 86px 86px;
+        animation: spin-ccw 10s linear infinite;
+      }
+
+      .orbit-inner {
+        transform-origin: 86px 86px;
+        animation: spin-cw 22s linear infinite;
+      }
+
+      .brand-mark {
+        position: relative;
+        z-index: 2;
+        width: 78px;
+        height: 78px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        animation: logo-breathe 5.4s ease-in-out infinite;
+        will-change: transform, filter;
+      }
+
+      .brand-logo-img {
+        max-width: 96px;
+        max-height: 74px;
+        width: auto;
+        height: auto;
+        object-fit: contain;
+        display: block;
+      }
+
+      .kicker {
+        margin: 0 0 14px;
+        font-family: 'Sora', sans-serif;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.26em;
+        text-transform: uppercase;
+        color: var(--accent);
+        animation: fade-up 480ms cubic-bezier(0.16, 1, 0.3, 1) 80ms both;
+      }
+
+      h1 {
+        margin: 0 0 16px;
+        font-family: 'Sora', sans-serif;
+        font-size: clamp(1.85rem, 4.6vw, 2.85rem);
+        font-weight: 600;
+        line-height: 1.12;
+        letter-spacing: -0.03em;
+        color: var(--text);
+        text-wrap: balance;
+        animation: fade-up 560ms cubic-bezier(0.16, 1, 0.3, 1) 140ms both;
+      }
+
+      .headline-shimmer {
+        background-image: linear-gradient(
+          105deg,
+          var(--text) 0%,
+          var(--text) 40%,
+          rgba(var(--accent-rgb), 0.92) 50%,
+          var(--text) 60%,
+          var(--text) 100%
+        );
+        background-size: 240% 100%;
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        animation: fade-up 560ms cubic-bezier(0.16, 1, 0.3, 1) 140ms both, text-shimmer 7.5s ease-in-out 1.2s infinite;
+      }
+
+      .lead {
+        margin: 0 0 34px;
+        max-width: 48ch;
+        font-size: 15px;
+        line-height: 1.7;
+        color: var(--text-muted);
+        animation: fade-up 560ms cubic-bezier(0.16, 1, 0.3, 1) 200ms both;
+      }
+
+      .progress-track {
+        position: relative;
+        width: min(340px, 84vw);
+        height: 3px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.08);
+        overflow: hidden;
+        margin-bottom: 18px;
+        animation: fade-up 520ms cubic-bezier(0.16, 1, 0.3, 1) 260ms both;
+      }
+
+      .progress-beam {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 44%;
+        background: linear-gradient(
+          90deg,
+          transparent 0%,
+          var(--accent) 55%,
+          var(--accent-bright) 100%
+        );
+        box-shadow: 0 0 16px rgba(var(--accent-rgb), 0.85);
+        transform: translateX(-120%);
+        animation: sweep 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+        will-change: transform;
+      }
+
+      .progress-beam-glint {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 26%;
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.72), transparent);
+        transform: translateX(-120%);
+        animation: sweep 2.2s cubic-bezier(0.4, 0, 0.2, 1) 0.95s infinite;
+        will-change: transform;
+      }
+
+      /* 12-bar Harmonic Looped Calibration Wave */
+      .calibration-wave {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        height: 22px;
+        margin-bottom: 32px;
+        animation: fade-up 520ms cubic-bezier(0.16, 1, 0.3, 1) 290ms both;
+      }
+
+      .wave-bar {
+        display: block;
+        width: 2px;
+        height: 18px;
+        border-radius: 999px;
+        background: linear-gradient(
+          to top,
+          rgba(var(--accent-rgb), 0.35),
+          var(--accent-bright) 55%,
+          rgba(255, 255, 255, 0.8)
+        );
+        transform-origin: center center;
+        animation: wave-bar 2.1s ease-in-out infinite;
+        will-change: transform, opacity;
+      }
+
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        animation: fade-up 520ms cubic-bezier(0.16, 1, 0.3, 1) 320ms both;
+      }
+
+      .btn-primary {
+        position: relative;
+        overflow: hidden;
+        appearance: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        border: 1px solid rgba(var(--accent-rgb), 0.58);
+        background: var(--accent);
+        color: #ffffff;
+        font-family: 'Sora', sans-serif;
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        padding: 12px 24px;
+        border-radius: 8px;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1), background-color 180ms ease, box-shadow 200ms ease;
+      }
+
+      .btn-primary::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        width: 48%;
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+        transform: translateX(-160%) skewX(-22deg);
+        animation: sheen-loop 4.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+        pointer-events: none;
+      }
+
+      .btn-primary:hover::after {
+        animation: sheen-slide 720ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      .btn-primary:hover {
+        background: var(--accent-bright);
+        box-shadow: 0 12px 32px -10px rgba(var(--accent-rgb), 0.82);
+        transform: translateY(-2px);
+      }
+
+      .btn-primary:active {
+        transform: scale(0.97);
+      }
+
+      .btn-primary svg {
+        width: 15px;
+        height: 15px;
+        transition: transform 500ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      .btn-primary:hover svg {
+        transform: rotate(180deg);
+      }
+
+      .btn-primary:focus-visible {
+        outline: 2px solid #ffffff;
+        outline-offset: 3px;
+      }
+
+      footer {
+        position: relative;
+        z-index: 1;
+        padding: 20px 24px 28px;
+        border-top: 1px solid var(--border);
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px 24px;
+        max-width: 960px;
+        width: 100%;
+        margin: 0 auto;
+        font-size: 12px;
+        color: var(--text-dim);
+        animation: fade-up 540ms cubic-bezier(0.16, 1, 0.3, 1) 420ms both;
+      }
+
+      @keyframes spin-cw {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+      }
+
+      @keyframes spin-ccw {
+        from { transform: rotate(360deg); }
+        to { transform: rotate(0deg); }
+      }
+
+      @keyframes glow-breathe {
+        0%, 100% { opacity: 0.65; transform: translate(-50%, -58%) scale(0.95); }
+        50% { opacity: 1; transform: translate(-50%, -58%) scale(1.05); }
+      }
+
+      @keyframes horizon-sway {
+        0%, 100% { opacity: 0.28; transform: translate(-47%, 50%); }
+        50% { opacity: 0.52; transform: translate(-53%, 50%); }
+      }
+
+      @keyframes horizon-sweep {
+        0% { transform: translateX(-120%); opacity: 0; }
+        15% { opacity: 1; }
+        85% { opacity: 1; }
+        100% { transform: translateX(340%); opacity: 0; }
+      }
+
+      @keyframes grid-drift {
+        0% { transform: translate3d(0, 0, 0); }
+        100% { transform: translate3d(64px, 64px, 0); }
+      }
+
+      @keyframes sonar-ripple {
+        0% { transform: scale(0.76); opacity: 0.55; }
+        70% { opacity: 0.12; }
+        100% { transform: scale(1.62); opacity: 0; }
+      }
+
+      @keyframes halo-pulse {
+        0%, 100% { opacity: 0.4; transform: scale(0.92); }
+        50% { opacity: 0.82; transform: scale(1.06); }
+      }
+
+      @keyframes float-slow {
+        0%, 100% { transform: translate3d(0, 0, 0); }
+        50% { transform: translate3d(0, -7px, 0); }
+      }
+
+      @keyframes pop-in {
+        0% { opacity: 0; transform: scale(0.84); }
+        100% { opacity: 1; transform: scale(1); }
+      }
+
+      @keyframes fade-up {
+        0% { opacity: 0; transform: translateY(15px); }
+        100% { opacity: 1; transform: translateY(0); }
+      }
+
+      @keyframes fade-down {
+        0% { opacity: 0; transform: translateY(-10px); }
+        100% { opacity: 1; transform: translateY(0); }
+      }
+
+      @keyframes sweep {
+        0% { transform: translateX(-120%); }
+        100% { transform: translateX(360%); }
+      }
+
+      @keyframes sheen-slide {
+        0% { transform: translateX(-160%) skewX(-18deg); }
+        100% { transform: translateX(260%) skewX(-18deg); }
+      }
+
+      @keyframes beam-drift-a {
+        0%, 100% { transform: translate3d(-14%, -6%, 0) rotate(-18deg) scaleY(1); opacity: 0.3; }
+        50% { transform: translate3d(14%, 6%, 0) rotate(-10deg) scaleY(1.08); opacity: 0.56; }
+      }
+
+      @keyframes beam-drift-b {
+        0%, 100% { transform: translate3d(16%, 4%, 0) rotate(16deg) scaleY(1.05); opacity: 0.22; }
+        50% { transform: translate3d(-12%, -5%, 0) rotate(8deg) scaleY(0.95); opacity: 0.45; }
+      }
+
+      @keyframes scanline-vertical {
+        0% { transform: translateY(-10vh); opacity: 0; }
+        12% { opacity: 0.42; }
+        88% { opacity: 0.42; }
+        100% { transform: translateY(110vh); opacity: 0; }
+      }
+
+      @keyframes logo-breathe {
+        0%, 100% {
+          transform: translate3d(0, 0, 0) scale(1);
+          filter: drop-shadow(0 0 22px rgba(var(--accent-rgb), 0.34));
+        }
+        50% {
+          transform: translate3d(0, -6px, 0) scale(1.035);
+          filter: drop-shadow(0 0 36px rgba(var(--accent-rgb), 0.66));
+        }
+      }
+
+      @keyframes sheen-loop {
+        0%, 66% { transform: translateX(-160%) skewX(-22deg); opacity: 0; }
+        70% { opacity: 1; }
+        94% { opacity: 1; }
+        100% { transform: translateX(280%) skewX(-22deg); opacity: 0; }
+      }
+
+      @keyframes text-shimmer {
+        0% { background-position: 180% 50%; }
+        100% { background-position: -80% 50%; }
+      }
+
+      @keyframes wave-bar {
+        0%, 100% { transform: scaleY(0.28); opacity: 0.32; }
+        50% { transform: scaleY(1); opacity: 0.95; }
+      }
+
+      @keyframes bracket-breathe {
+        0%, 100% { opacity: 0.28; transform: scale(1); }
+        50% { opacity: 0.72; transform: scale(1.05); }
+      }
+
+      @media (max-width: 767px) {
+        .pointer-spotlight { display: none; }
+      }
+
+      /* Full-Platform Opening Preloader (0% -> 100% + SAY WELCOME TO RENZU) */
+      .renzu-preloader {
+        position: fixed;
+        inset: 0;
+        z-index: 200;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        background: var(--bg);
+        overflow: hidden;
+        user-select: none;
+        transition: opacity 550ms cubic-bezier(0.16, 1, 0.3, 1), transform 550ms cubic-bezier(0.16, 1, 0.3, 1), filter 550ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      .renzu-preloader.is-exit {
+        opacity: 0;
+        transform: scale(1.03);
+        filter: blur(6px);
+        pointer-events: none;
+      }
+
+      .pre-stage {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 0 24px;
+        text-align: center;
+      }
+
+      .pre-orbit {
+        position: relative;
+        width: 208px;
+        height: 208px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 34px;
+        animation: pop-in 640ms cubic-bezier(0.16, 1, 0.3, 1) both;
+      }
+
+      .pre-ring-svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+      }
+
+      .pre-ring-outer {
+        transform-origin: 106px 106px;
+        animation: spin-cw 14s linear infinite;
+      }
+
+      .pre-ring-inner {
+        transform-origin: 106px 106px;
+        animation: spin-ccw 9s linear infinite;
+      }
+
+      .pre-progress-circle {
+        transition: stroke-dashoffset 80ms linear;
+        filter: drop-shadow(0 0 8px rgba(var(--accent-rgb), 0.85));
+      }
+
+      .pre-logo {
+        position: relative;
+        z-index: 2;
+        max-width: 86px;
+        max-height: 76px;
+        width: auto;
+        height: auto;
+        object-fit: contain;
+        filter: drop-shadow(0 0 26px rgba(var(--accent-rgb), 0.4));
+        animation: float-slow 4.8s ease-in-out infinite;
+      }
+
+      .pre-welcome {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 6px 12px;
+        margin: 0 0 26px;
+        font-family: 'Sora', sans-serif;
+        font-size: clamp(1.1rem, 2.8vw, 1.7rem);
+        font-weight: 800;
+        letter-spacing: 0.22em;
+        line-height: 1.1;
+      }
+
+      .pre-word {
+        display: inline-block;
+        color: var(--text);
+        animation: fade-up 540ms cubic-bezier(0.16, 1, 0.3, 1) both;
+      }
+
+      .pre-word:nth-child(1) { animation-delay: 120ms; }
+      .pre-word:nth-child(2) { animation-delay: 210ms; }
+      .pre-word:nth-child(3) { animation-delay: 300ms; }
+      .pre-word:nth-child(4) {
+        animation-delay: 390ms;
+        color: var(--accent-bright);
+        text-shadow: 0 0 20px rgba(var(--accent-rgb), 0.55);
+      }
+
+      .pre-bar-wrap {
+        width: min(320px, 82vw);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 14px;
+      }
+
+      .pre-bar-track {
+        position: relative;
+        width: 100%;
+        height: 3px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.1);
+        overflow: hidden;
+      }
+
+      .pre-bar-fill {
+        width: 100%;
+        height: 100%;
+        transform-origin: 0% 50%;
+        transform: scaleX(0.01);
+        background: linear-gradient(90deg, #8b0000, var(--accent), var(--accent-bright));
+        box-shadow: 0 0 18px rgba(var(--accent-rgb), 0.9);
+      }
+
+      .pre-pct {
+        display: inline-flex;
+        align-items: baseline;
+        gap: 4px;
+        font-family: 'JetBrains Mono', ui-monospace, monospace;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .pre-pct-num {
+        font-size: clamp(1.5rem, 3vw, 1.9rem);
+        font-weight: 700;
+        color: var(--text);
+      }
+
+      .pre-pct-sign {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--accent-bright);
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+        }
+        #particle-canvas, .pointer-spotlight, .vol-beam-a, .vol-beam-b, .stage-scanline { display: none; }
+        .headline-shimmer { background-image: none; color: var(--text); -webkit-background-clip: initial; background-clip: initial; }
+        .progress-beam { width: 100%; transform: translateX(0); opacity: 0.7; }
+        .progress-beam-glint { display: none; }
+      }
+
+      @media (max-width: 560px) {
+        footer {
+          justify-content: center;
+          text-align: center;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="renzu-preloader" id="renzu-preloader" role="status" aria-live="polite" aria-label="SAY WELCOME TO RENZU">
+      <div class="top-beam" aria-hidden="true"><div class="top-beam-pulse"></div></div>
+      <div class="backdrop-grid-mask" aria-hidden="true"><div class="backdrop-grid"></div></div>
+      <div class="backdrop-glow" aria-hidden="true"></div>
+      <div class="pre-stage">
+        <div class="pre-orbit">
+          <div class="sonar-ring" aria-hidden="true"></div>
+          <div class="sonar-ring secondary" aria-hidden="true"></div>
+          <div class="emblem-halo" aria-hidden="true"></div>
+          <svg class="pre-ring-svg" viewBox="0 0 212 212" fill="none" aria-hidden="true">
+            <g class="pre-ring-outer">
+              <circle cx="106" cy="106" r="102" stroke="rgba(255,255,255,0.08)" stroke-width="1" stroke-dasharray="4 10" />
+              <circle cx="106" cy="106" r="102" stroke="rgba(255,255,255,0.42)" stroke-width="1.25" stroke-dasharray="34 606" stroke-linecap="round" />
+            </g>
+            <circle cx="106" cy="106" r="88" stroke="rgba(255,255,255,0.08)" stroke-width="2" />
+            <circle
+              id="pre-ring-progress"
+              class="pre-progress-circle"
+              cx="106"
+              cy="106"
+              r="88"
+              stroke="var(--accent)"
+              stroke-width="2.5"
+              stroke-linecap="round"
+              stroke-dasharray="552.92"
+              stroke-dashoffset="552.92"
+              transform="rotate(-90 106 106)"
+            />
+            <g class="pre-ring-inner">
+              <circle cx="106" cy="106" r="72" stroke="rgba(255,255,255,0.06)" stroke-width="1" />
+              <circle cx="106" cy="106" r="72" stroke="var(--accent-bright)" stroke-opacity="0.65" stroke-width="1.4" stroke-dasharray="24 428" stroke-linecap="round" />
+            </g>
+          </svg>
+          <img id="pre-logo-img" src="/src/assets/images/renzu-logo-mark.png" alt="RENZU" class="pre-logo" />
+        </div>
+        <p class="pre-welcome" dir="ltr">
+          <span class="pre-word">SAY</span>
+          <span class="pre-word">WELCOME</span>
+          <span class="pre-word">TO</span>
+          <span class="pre-word">RENZU</span>
+        </p>
+        <div class="pre-bar-wrap" dir="ltr">
+          <div class="pre-bar-track" aria-hidden="true">
+            <div class="pre-bar-fill" id="pre-bar-fill"></div>
+            <div class="progress-beam-glint"></div>
+          </div>
+          <div class="pre-pct">
+            <span class="pre-pct-num" id="pre-pct-num">0</span>
+            <span class="pre-pct-sign">%</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="top-beam" aria-hidden="true"><div class="top-beam-pulse"></div></div>
+    <div class="backdrop-grid-mask" aria-hidden="true"><div class="backdrop-grid"></div></div>
+    <canvas id="particle-canvas" aria-hidden="true"></canvas>
+    <div class="pointer-spotlight" id="pointer-spotlight" aria-hidden="true"></div>
+    <div class="backdrop-glow" aria-hidden="true"></div>
+    <div class="horizon-glow" aria-hidden="true"></div>
+    <div class="vol-beam-a" aria-hidden="true"></div>
+    <div class="vol-beam-b" aria-hidden="true"></div>
+    <div class="stage-scanline" aria-hidden="true"></div>
+    <div class="corner-brackets" aria-hidden="true">
+      <span class="cb-tl"></span>
+      <span class="cb-tr"></span>
+      <span class="cb-bl"></span>
+      <span class="cb-br"></span>
+    </div>
+
+    <header class="top-bar">
+      <span class="brand-word" id="m-brand-top">RENZU</span>
+      <div class="lang-switcher" role="group" aria-label="Language">
+        <button type="button" class="lang-btn" data-lang="en" aria-pressed="true">EN</button>
+        <button type="button" class="lang-btn" data-lang="ar" aria-pressed="false">عربي</button>
+        <button type="button" class="lang-btn" data-lang="fr" aria-pressed="false">FR</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="stage" aria-labelledby="maintenance-heading">
+        <div class="emblem-orbit">
+          <div class="sonar-ring" aria-hidden="true"></div>
+          <div class="sonar-ring secondary" aria-hidden="true"></div>
+          <div class="radar-sweep" aria-hidden="true"></div>
+          <div class="emblem-halo" aria-hidden="true"></div>
+
+          <svg
+            class="orbit-svg"
+            viewBox="0 0 172 172"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+            aria-hidden="true"
+          >
+            <g class="orbit-outer">
+              <circle cx="86" cy="86" r="81" stroke="rgba(255,255,255,0.09)" stroke-width="1" />
+              <circle
+                cx="86"
+                cy="86"
+                r="81"
+                stroke="var(--accent)"
+                stroke-width="1.85"
+                stroke-dasharray="58 450"
+                stroke-linecap="round"
+              />
+              <circle
+                cx="86"
+                cy="86"
+                r="81"
+                stroke="var(--accent-bright)"
+                stroke-width="1.2"
+                stroke-dasharray="14 494"
+                stroke-dashoffset="-254"
+                stroke-linecap="round"
+              />
+              <!-- Orbiting crimson satellite light node -->
+              <circle cx="167" cy="86" r="3.2" fill="var(--accent-bright)" />
+              <circle cx="167" cy="86" r="6.8" fill="var(--accent)" fill-opacity="0.28" />
+            </g>
+            <g class="orbit-mid">
+              <circle
+                cx="86"
+                cy="86"
+                r="67"
+                stroke="rgba(255,255,255,0.07)"
+                stroke-width="1"
+                stroke-dasharray="5 9"
+              />
+              <circle
+                cx="86"
+                cy="86"
+                r="67"
+                stroke="rgba(255,255,255,0.4)"
+                stroke-width="1.3"
+                stroke-dasharray="28 394"
+                stroke-linecap="round"
+              />
+              <!-- Counter-orbiting silver satellite light node -->
+              <circle cx="86" cy="19" r="2.3" fill="#ffffff" fill-opacity="0.9" />
+            </g>
+            <g class="orbit-inner">
+              <circle cx="86" cy="86" r="53" stroke="rgba(255,255,255,0.05)" stroke-width="1" />
+              <circle
+                cx="86"
+                cy="86"
+                r="53"
+                stroke="var(--accent)"
+                stroke-opacity="0.6"
+                stroke-width="1.2"
+                stroke-dasharray="10 92 10 220"
+                stroke-linecap="round"
+              />
+            </g>
+          </svg>
+
+          <div class="brand-mark">
+            <img
+              id="m-logo-img"
+              src="/src/assets/images/renzu-logo-mark.png"
+              alt="RENZU"
+              class="brand-logo-img"
+            />
+          </div>
+        </div>
+
+        <p class="kicker" id="m-kicker">Scheduled Platform Update</p>
+        <h1 id="maintenance-heading" class="headline-shimmer">We’re Upgrading the Platform</h1>
+        <p class="lead" id="m-lead">
+          RENZU is currently undergoing a planned update to refine performance and roll out
+          new improvements. Everything will be back online shortly.
+        </p>
+
+        <div class="progress-track" aria-hidden="true">
+          <div class="progress-beam"></div>
+          <div class="progress-beam-glint"></div>
+        </div>
+
+        <div class="calibration-wave" aria-hidden="true">
+          <span class="wave-bar" style="animation-delay: 0s"></span>
+          <span class="wave-bar" style="animation-delay: 0.14s"></span>
+          <span class="wave-bar" style="animation-delay: 0.28s"></span>
+          <span class="wave-bar" style="animation-delay: 0.42s"></span>
+          <span class="wave-bar" style="animation-delay: 0.56s"></span>
+          <span class="wave-bar" style="animation-delay: 0.7s"></span>
+          <span class="wave-bar" style="animation-delay: 0.84s"></span>
+          <span class="wave-bar" style="animation-delay: 0.98s"></span>
+          <span class="wave-bar" style="animation-delay: 1.12s"></span>
+          <span class="wave-bar" style="animation-delay: 1.26s"></span>
+          <span class="wave-bar" style="animation-delay: 1.4s"></span>
+          <span class="wave-bar" style="animation-delay: 1.54s"></span>
+        </div>
+
+        <div class="actions">
+          <button
+            type="button"
+            class="btn-primary"
+            id="m-refresh-btn"
+            onclick="window.location.reload()"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
+              <path d="M21 3v5h-5" />
+            </svg>
+            <span id="m-refresh">Refresh Status</span>
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <span id="m-brand">RENZU Platform</span>
+      <span id="m-patience">Thank you for your patience while we deploy this update.</span>
+    </footer>
+
+    <script>
+      (function () {
+        var STORAGE_KEY = 'renzu_language';
+        var COPY = {
+          en: {
+            dir: 'ltr',
+            title: 'RENZU — Platform Update in Progress',
+            kicker: 'Scheduled Platform Update',
+            heading: 'We’re Upgrading the Platform',
+            lead: 'RENZU is currently undergoing a planned update to refine performance and roll out new improvements. Everything will be back online shortly.',
+            refresh: 'Refresh Status',
+            brand: 'RENZU Platform',
+            patience: 'Thank you for your patience while we deploy this update.'
+          },
+          ar: {
+            dir: 'ltr',
+            title: 'RENZU — تحديث المنصة قيد التنفيذ',
+            kicker: 'تحديث مجدول للمنصة',
+            heading: 'نقوم بتطوير وتحديث المنصة حالياً',
+            lead: 'تخضع منصة RENZU حالياً لتحديث مجدول لتحسين الأداء وإطلاق مزايا جديدة. سنعود للعمل قريباً.',
+            refresh: 'تحديث الحالة',
+            brand: 'منصة RENZU',
+            patience: 'شكراً لصبركم أثناء نشر هذا التحديث.'
+          },
+          fr: {
+            dir: 'ltr',
+            title: 'RENZU — Mise à jour de la plateforme',
+            kicker: 'Mise à jour planifiée',
+            heading: 'Mise à niveau de la plateforme en cours',
+            lead: 'RENZU fait actuellement l’objet d’une mise à jour planifiée pour améliorer les performances et déployer de nouvelles fonctionnalités. Nous serons de retour très bientôt.',
+            refresh: 'Actualiser le statut',
+            brand: 'Plateforme RENZU',
+            patience: 'Merci pour votre patience pendant le déploiement de cette mise à jour.'
+          }
+        };
+
+        function readStoredLang() {
+          try {
+            var v = window.localStorage.getItem(STORAGE_KEY);
+            if (v && COPY[v]) return v;
+          } catch (e) {}
+          var m = document.cookie.match(/(?:^|; )renzu_lang=(en|ar|fr)/);
+          if (m && COPY[m[1]]) return m[1];
+          return 'en';
+        }
+
+        function applyLang(lang, persist) {
+          var t = COPY[lang] || COPY.en;
+          document.documentElement.lang = lang;
+          document.documentElement.dir = t.dir;
+          document.title = t.title;
+          document.getElementById('m-kicker').textContent = t.kicker;
+          document.getElementById('maintenance-heading').textContent = t.heading;
+          document.getElementById('m-lead').textContent = t.lead;
+          document.getElementById('m-refresh').textContent = t.refresh;
+          document.getElementById('m-brand').textContent = t.brand;
+          document.getElementById('m-patience').textContent = t.patience;
+          var btns = document.querySelectorAll('.lang-btn');
+          for (var i = 0; i < btns.length; i++) {
+            btns[i].setAttribute('aria-pressed', btns[i].getAttribute('data-lang') === lang ? 'true' : 'false');
+          }
+          if (persist) {
+            try {
+              window.localStorage.setItem(STORAGE_KEY, lang);
+            } catch (e) {}
+            document.cookie = 'renzu_lang=' + lang + '; path=/; max-age=31536000; SameSite=Lax';
+          }
+        }
+
+        function isSafeUrl(u) {
+          return typeof u === 'string' && (/^https?:\/\//i.test(u.trim()) || u.trim().indexOf('/') === 0);
+        }
+
+        function hexToRgb(hex) {
+          if (!/^#[0-9a-fA-F]{6}$/.test(hex || '')) return null;
+          var c = hex.slice(1);
+          return parseInt(c.slice(0, 2), 16) + ', ' + parseInt(c.slice(2, 4), 16) + ', ' + parseInt(c.slice(4, 6), 16);
+        }
+
+        function hydrateTheme() {
+          if (typeof fetch !== 'function') return;
+          fetch('/api/public/bootstrap')
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (data) {
+              if (!data || !data.settings) return;
+              var s = data.settings;
+              var root = document.documentElement.style;
+              if (/^#[0-9a-fA-F]{6}$/.test(s.primaryColor || '')) {
+                root.setProperty('--accent', s.primaryColor);
+                root.setProperty('--accent-bright', s.primaryColor);
+                var rgb = hexToRgb(s.primaryColor);
+                if (rgb) root.setProperty('--accent-rgb', rgb);
+              }
+              if (/^#[0-9a-fA-F]{6}$/.test(s.secondaryColor || '')) root.setProperty('--accent-dark', s.secondaryColor);
+              if (/^#[0-9a-fA-F]{6}$/.test(s.backgroundColor || '')) root.setProperty('--bg', s.backgroundColor);
+              if (/^#[0-9a-fA-F]{6}$/.test(s.surfaceColor || '')) root.setProperty('--surface', s.surfaceColor);
+              if (/^#[0-9a-fA-F]{6}$/.test(s.textColor || '')) root.setProperty('--text', s.textColor);
+              if (s.faviconUrl && isSafeUrl(s.faviconUrl)) {
+                document.getElementById('m-logo-img').src = s.faviconUrl;
+                var preLogo = document.getElementById('pre-logo-img');
+                if (preLogo) preLogo.src = s.faviconUrl;
+              }
+              if (s.logoText) {
+                document.getElementById('m-brand-top').textContent = s.logoText;
+              }
+            })
+            .catch(function () {});
+        }
+
+        function initAtmosphere() {
+          if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+          var canvas = document.getElementById('particle-canvas');
+          var spotlight = document.getElementById('pointer-spotlight');
+          if (!canvas || !canvas.getContext) return;
+          var ctx = canvas.getContext('2d');
+          var w = (canvas.width = window.innerWidth);
+          var h = (canvas.height = window.innerHeight);
+          var count = w < 768 ? 22 : 44;
+          var linkDist = 110;
+          var pts = [];
+          for (var i = 0; i < count; i++) {
+            pts.push({
+              x: Math.random() * w,
+              y: Math.random() * h,
+              r: Math.random() * 1.65 + 0.5,
+              vx: (Math.random() - 0.5) * 0.24,
+              vy: -(Math.random() * 0.26 + 0.08),
+              isRed: Math.random() > 0.5,
+              a: Math.random() * 0.42 + 0.16,
+              ph: Math.random() * Math.PI * 2,
+              sp: 0.012 + Math.random() * 0.014
+            });
+          }
+
+          var ptr = { x: w * 0.5, y: h * 0.42, tx: w * 0.5, ty: h * 0.42 };
+          window.addEventListener('mousemove', function (e) {
+            ptr.tx = e.clientX;
+            ptr.ty = e.clientY;
+          }, { passive: true });
+          window.addEventListener('resize', function () {
+            w = canvas.width = window.innerWidth;
+            h = canvas.height = window.innerHeight;
+          });
+
+          var frame = 0;
+          var rgb = '255, 32, 32';
+          function loop() {
+            frame++;
+            if (frame % 90 === 0) {
+              var v = getComputedStyle(document.documentElement).getPropertyValue('--accent-rgb').trim();
+              if (v) rgb = v;
+            }
+            if (spotlight) {
+              ptr.x += (ptr.tx - ptr.x) * 0.08;
+              ptr.y += (ptr.ty - ptr.y) * 0.08;
+              spotlight.style.transform = 'translate3d(' + (ptr.x - 240) + 'px,' + (ptr.y - 240) + 'px,0)';
+            }
+
+            ctx.clearRect(0, 0, w, h);
+            for (var i = 0; i < pts.length; i++) {
+              var p = pts[i];
+              p.ph += p.sp;
+              p.x += p.vx;
+              p.y += p.vy;
+              if (p.y < -10) { p.y = h + 10; p.x = Math.random() * w; }
+              if (p.x < -10) p.x = w + 10;
+              if (p.x > w + 10) p.x = -10;
+
+              for (var j = i + 1; j < pts.length; j++) {
+                var q = pts[j];
+                var dx = p.x - q.x;
+                var dy = p.y - q.y;
+                var d2 = dx * dx + dy * dy;
+                if (d2 < linkDist * linkDist) {
+                  var ratio = 1 - Math.sqrt(d2) / linkDist;
+                  ctx.beginPath();
+                  ctx.moveTo(p.x, p.y);
+                  ctx.lineTo(q.x, q.y);
+                  ctx.strokeStyle = (p.isRed || q.isRed)
+                    ? 'rgba(' + rgb + ',' + (ratio * 0.14).toFixed(3) + ')'
+                    : 'rgba(255,255,255,' + (ratio * 0.07).toFixed(3) + ')';
+                  ctx.lineWidth = 0.7;
+                  ctx.stroke();
+                }
+              }
+
+              var alpha = Math.min(0.84, p.a * (0.72 + Math.sin(p.ph) * 0.28));
+              ctx.beginPath();
+              ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+              ctx.fillStyle = p.isRed
+                ? 'rgba(' + rgb + ',' + alpha.toFixed(3) + ')'
+                : 'rgba(255,255,255,' + (alpha * 0.44).toFixed(3) + ')';
+              ctx.fill();
+            }
+            window.requestAnimationFrame(loop);
+          }
+          window.requestAnimationFrame(loop);
+        }
+
+        var buttons = document.querySelectorAll('.lang-btn');
+        for (var i = 0; i < buttons.length; i++) {
+          buttons[i].addEventListener('click', function () {
+            applyLang(this.getAttribute('data-lang'), true);
+          });
+        }
+
+        function runPreloader() {
+          var overlay = document.getElementById('renzu-preloader');
+          var numEl = document.getElementById('pre-pct-num');
+          var fillEl = document.getElementById('pre-bar-fill');
+          var ringEl = document.getElementById('pre-ring-progress');
+          if (!overlay) return;
+          var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          if (reduced) {
+            if (numEl) numEl.textContent = '100';
+            if (fillEl) fillEl.style.transform = 'scaleX(1)';
+            if (ringEl) ringEl.style.strokeDashoffset = '0';
+            window.setTimeout(function () {
+              overlay.classList.add('is-exit');
+              window.setTimeout(function () { overlay.remove(); }, 350);
+            }, 300);
+            return;
+          }
+          var start = performance.now();
+          var duration = 1900;
+          var circ = 552.92;
+          function step(now) {
+            var t = Math.min(1, (now - start) / duration);
+            var eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+            var pct = Math.min(100, Math.round(eased * 100));
+            if (numEl) numEl.textContent = String(pct);
+            if (fillEl) fillEl.style.transform = 'scaleX(' + Math.max(0.01, pct / 100) + ')';
+            if (ringEl) ringEl.style.strokeDashoffset = String(circ * (1 - pct / 100));
+            if (t < 1) {
+              window.requestAnimationFrame(step);
+            } else {
+              window.setTimeout(function () {
+                overlay.classList.add('is-exit');
+                window.setTimeout(function () { overlay.remove(); }, 580);
+              }, 420);
+            }
+          }
+          window.requestAnimationFrame(step);
+        }
+
+        applyLang(readStoredLang(), false);
+        hydrateTheme();
+        initAtmosphere();
+        runPreloader();
+      })();
+    </script>
+  </body>
+</html>

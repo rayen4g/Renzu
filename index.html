@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en" dir="ltr" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <script>
+      (function () {
+        try {
+          var savedLang = window.localStorage.getItem('renzu_language');
+          if (savedLang === 'ar' || savedLang === 'fr' || savedLang === 'en') {
+            document.documentElement.lang = savedLang;
+            document.documentElement.dir = 'ltr';
+          }
+        } catch (_) {}
+        try {
+          var patchFetch = function (target) {
+            if (!target) return;
+            var desc = Object.getOwnPropertyDescriptor(target, 'fetch');
+            if (desc && typeof desc.get === 'function' && !desc.set && desc.configurable) {
+              Object.defineProperty(target, 'fetch', {
+                get: desc.get,
+                set: function () {},
+                configurable: true,
+                enumerable: desc.enumerable !== false,
+              });
+            }
+          };
+          patchFetch(window);
+          patchFetch(Object.getPrototypeOf(window));
+          if (typeof Window !== 'undefined' && Window.prototype) {
+            patchFetch(Window.prototype);
+          }
+          var isExtensionOrigin = function (text) {
+            return (
+              typeof text === 'string' &&
+              (text.indexOf('chrome-extension://') !== -1 ||
+                text.indexOf('moz-extension://') !== -1 ||
+                text.indexOf('safari-extension://') !== -1)
+            );
+          };
+          window.addEventListener(
+            'error',
+            function (event) {
+              var src = (event && event.filename) || '';
+              var stack = (event && event.error && event.error.stack) || '';
+              var msg = (event && event.message) || '';
+              if (
+                isExtensionOrigin(src) ||
+                isExtensionOrigin(stack) ||
+                msg.indexOf('Cannot set property fetch of #<Window>') !== -1
+              ) {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+              }
+            },
+            true
+          );
+          window.addEventListener(
+            'unhandledrejection',
+            function (event) {
+              var reason = event && event.reason;
+              var stack = (reason && reason.stack) || '';
+              var msg = (reason && reason.message) || String(reason || '');
+              if (
+                isExtensionOrigin(stack) ||
+                msg.indexOf('Cannot set property fetch of #<Window>') !== -1
+              ) {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+              }
+            },
+            true
+          );
+        } catch (_) {}
+      })();
+    </script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <!-- RENZU_SEO_HEAD_START -->
+    <title>RENZU — Gaming, Creativity & Technology</title>
+    <meta
+      name="description"
+      content="Discover gaming content, explore the latest updates, experiment with AI prompts, and explore creative digital projects on RENZU."
+    />
+    <meta name="keywords" content="RENZU, gaming news, AI prompts, creative technology, digital projects" />
+    <meta name="robots" content="index, follow" />
+    <meta property="og:site_name" content="RENZU" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="RENZU — Gaming, Creativity & Technology" />
+    <meta
+      property="og:description"
+      content="Discover gaming content, explore the latest updates, experiment with AI prompts, and explore creative digital projects on RENZU."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="RENZU — Gaming, Creativity & Technology" />
+    <meta
+      name="twitter:description"
+      content="Discover gaming content, explore the latest updates, experiment with AI prompts, and explore creative digital projects on RENZU."
+    />
+    <!-- RENZU_SEO_HEAD_END -->
+    <meta name="theme-color" content="#050505" />
+    <link rel="icon" type="image/png" href="/src/assets/images/renzu-logo-mark.png" />
+    <link rel="shortcut icon" type="image/png" href="/src/assets/images/renzu-logo-mark.png" />
+    <link rel="apple-touch-icon" href="/src/assets/images/renzu-logo-mark.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700&family=Sora:wght@500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="bg-[#050505] text-white antialiased selection:bg-[#FF2020]/30 selection:text-white">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -1,0 +1,6 @@
+{
+  "name": "RENZU",
+  "description": "RENZU — Gaming, Creativity & Technology. A next-generation digital platform combining gaming journalism, an AI prompt library, creative software projects, and a private CMS.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
