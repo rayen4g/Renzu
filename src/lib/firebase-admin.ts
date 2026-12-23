@@ -1,7 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { initializeApp, getApps } from 'firebase-admin/app';
-import { Auth, getAuth } from 'firebase-admin/auth';
+import type { Auth } from 'firebase-admin/auth';
 
 function resolveFirebaseProjectId(): string | null {
   const envProjectId = (process.env.FIREBASE_PROJECT_ID || '').trim();
@@ -26,8 +25,12 @@ function resolveFirebaseProjectId(): string | null {
 const projectId = resolveFirebaseProjectId();
 let resolvedAdminAuth: Auth | null = null;
 
-if (projectId) {
+// Loaded only when Google sign-in is configured: the SDK fails to load on some hosts
+// (ERR_REQUIRE_ESM on Vercel) and must never take the whole server down with it.
+if (projectId && (process.env.ADMIN_ALLOWED_EMAILS || '').trim()) {
   try {
+    const { initializeApp, getApps } = await import('firebase-admin/app');
+    const { getAuth } = await import('firebase-admin/auth');
     if (!getApps().length) {
       initializeApp({ projectId });
     }
