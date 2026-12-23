@@ -134,7 +134,8 @@ import {
   requireHeadAdminAuth,
 } from './src/middleware/adminAuth.ts';
 
-const IS_PRODUCTION = process.env.NODE_ENV === 'production' || process.argv.includes('--prod');
+const IS_VERCEL = Boolean(process.env.VERCEL);
+const IS_PRODUCTION = IS_VERCEL || process.env.NODE_ENV === 'production' || process.argv.includes('--prod');
 const PORT = Number(process.env.PORT) || 3000;
 const MIN_PASSCODE_LENGTH = 14;
 
@@ -3551,7 +3552,10 @@ async function startServer() {
       }
     });
   } else {
-    const distIndexPath = path.join(distDir, 'index.html');
+    // On Vercel the CDN serves dist/, so the page template is moved next to the function
+    const distIndexPath = IS_VERCEL
+      ? path.resolve(process.cwd(), 'server-dist/index.html')
+      : path.join(distDir, 'index.html');
     if (!fs.existsSync(distIndexPath)) {
       throw new Error(
         'Production build output (dist/index.html) not found. Run "npm run build" before starting in production mode.'
@@ -3570,6 +3574,9 @@ async function startServer() {
       }
     });
   }
+
+  // Vercel calls the exported app for each request: no port, startup jobs or signal handlers
+  if (IS_VERCEL) return;
 
   const server = app.listen(PORT, '0.0.0.0', () => {
     const dbTarget = dbConfig.host.startsWith('/') ? 'Unix socket' : dbConfig.host;
@@ -3635,7 +3642,9 @@ async function startServer() {
   process.on('SIGTERM', () => shutdown('SIGTERM'));
 }
 
-startServer().catch((err) => {
+await startServer().catch((err) => {
   console.error('Failed to start RENZU server:', err instanceof Error ? err.message : err);
   process.exit(1);
 });
+
+export default app;
